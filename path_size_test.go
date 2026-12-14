@@ -9,33 +9,43 @@ import (
 )
 
 func TestGetPathSize_File(t *testing.T) {
-	size, err := GetPathSize(filepath.Join("testdata", "test.txt"), false)
+	size, err := GetPathSize(filepath.Join("testdata", "test.txt"), false, false)
 	require.NoError(t, err)
 	require.Equal(t, int64(6), size)
 }
 
 func TestGetPathSize_Directory(t *testing.T) {
-	size, err := GetPathSize(filepath.Join("testdata", "directory"), false)
+	size, err := GetPathSize(filepath.Join("testdata", "directory"), false, false)
 	require.NoError(t, err)
 	require.Equal(t, int64(6+7), size)
 }
 
 func TestGetPathSize_IncludeHidden(t *testing.T) {
 	path := filepath.Join("testdata", "directory")
-	size, err := GetPathSize(path, true)
+	size, err := GetPathSize(path, true, false)
 	require.NoError(t, err)
 	require.Equal(t, int64(6+7+7), size)
+}
+
+func TestGetPathSize_Recursive(t *testing.T) {
+	size, err := GetPathSize("testdata", false, true)
+	require.NoError(t, err)
+	require.Equal(t, int64(6+6+7+8), size)
+
+	size, err = GetPathSize("testdata", true, true)
+	require.NoError(t, err)
+	require.Equal(t, int64(6+6+7+8+7+7), size)
 }
 
 func TestGetPathSize_HiddenPath(t *testing.T) {
 	for _, name := range []string{".hidden.txt", ".hidden-directory"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join("testdata", "directory", name)
-			size, err := GetPathSize(path, false)
+			size, err := GetPathSize(path, false, false)
 			require.NoError(t, err)
 			require.Equal(t, int64(0), size)
 
-			size, err = GetPathSize(path, true)
+			size, err = GetPathSize(path, true, false)
 			require.NoError(t, err)
 			require.Equal(t, int64(7), size)
 		})
@@ -43,7 +53,7 @@ func TestGetPathSize_HiddenPath(t *testing.T) {
 }
 
 func TestGetPathSize_EmptyDirectory(t *testing.T) {
-	size, err := GetPathSize(t.TempDir(), false)
+	size, err := GetPathSize(t.TempDir(), false, false)
 	require.NoError(t, err)
 	require.Equal(t, int64(0), size)
 }

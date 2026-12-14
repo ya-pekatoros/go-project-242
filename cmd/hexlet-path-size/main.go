@@ -14,18 +14,26 @@ import (
 func main() {
 	cmd := &cli.Command{
 		Name:      "hexlet-path-size",
-		Usage:     "print size of a file or directory",
+		Usage:     "print size of a file or directory; supports -r (recursive), -H (human-readable), -a (include hidden)",
 		ArgsUsage: "<path>",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
-				Name:    "human",
-				Aliases: []string{"H"},
-				Usage:   "human-readable sizes (auto-select unit)",
+				Name:        "recursive",
+				Aliases:     []string{"r"},
+				Usage:       "recursive size of directories",
+				DefaultText: "false",
 			},
 			&cli.BoolFlag{
-				Name:    "all",
-				Aliases: []string{"a"},
-				Usage:   "include hidden files and directories",
+				Name:        "human",
+				Aliases:     []string{"H"},
+				Usage:       "human-readable sizes (auto-select unit)",
+				DefaultText: "false",
+			},
+			&cli.BoolFlag{
+				Name:        "all",
+				Aliases:     []string{"a"},
+				Usage:       "include hidden files and directories",
+				DefaultText: "false",
 			},
 		},
 		Action: calculateAndPrintPathSize,
@@ -46,7 +54,7 @@ func calculateAndPrintPathSize(_ context.Context, cmd *cli.Command) error {
 	}
 
 	path := args.First()
-	size, err := code.GetPathSize(path, cmd.Bool("all"))
+	size, err := code.GetPathSize(path, cmd.Bool("all"), cmd.Bool("recursive"))
 	if err != nil {
 		return err
 	}

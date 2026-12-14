@@ -2,12 +2,13 @@ package code
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 )
 
-// GetPathSize returns a file's size or sums the files directly in a directory.
-func GetPathSize(path string, includeHidden bool) (int64, error) {
+// GetPathSize returns a file's size or the total size of files in a directory.
+func GetPathSize(path string, includeHidden, recursive bool) (int64, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return 0, err
@@ -19,22 +20,33 @@ func GetPathSize(path string, includeHidden bool) (int64, error) {
 		return info.Size(), nil
 	}
 
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return 0, err
-	}
-
+	const root = "."
 	var size int64
-	for _, entry := range entries {
-		if entry.IsDir() || (!includeHidden && isHidden(entry.Name())) {
-			continue
+	err = fs.WalkDir(os.DirFS(path), root, func(entryPath string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		skipHidden := !includeHidden && isHidden(entry.Name())
+		if entry.IsDir() {
+			if skipHidden || (!recursive && entryPath != root) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if skipHidden {
+			return nil
 		}
 
 		info, err := entry.Info()
 		if err != nil {
-			return 0, err
+			return err
 		}
 		size += info.Size()
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("walk %q: %w", path, err)
 	}
 
 	return size, nil
