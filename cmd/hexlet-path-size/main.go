@@ -16,27 +16,42 @@ func main() {
 		Name:      "hexlet-path-size",
 		Usage:     "print size of a file or directory",
 		ArgsUsage: "<path>",
-		Action:    printPathSize,
+		Flags: []cli.Flag{
+			&cli.BoolFlag{
+				Name:    "human",
+				Aliases: []string{"H"},
+				Usage:   "human-readable sizes (auto-select unit)",
+			},
+			&cli.BoolFlag{
+				Name:    "all",
+				Aliases: []string{"a"},
+				Usage:   "include hidden files and directories",
+			},
+		},
+		Action: calculateAndPrintPathSize,
 	}
 
-	if err := cmd.Run(context.Background(), os.Args); err != nil {
+	err := cmd.Run(context.Background(), os.Args)
+
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func printPathSize(_ context.Context, cmd *cli.Command) error {
+func calculateAndPrintPathSize(_ context.Context, cmd *cli.Command) error {
 	args := cmd.Args()
 	if args.Len() != 1 {
 		return errors.New("only one path is allowed")
 	}
 
 	path := args.First()
-	size, err := code.GetPathSize(path)
+	size, err := code.GetPathSize(path, cmd.Bool("all"))
 	if err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprintf(cmd.Writer, "%dB\t%s\n", size, path)
+	formattedSize := code.FormatSize(size, cmd.Bool("human"))
+	_, err = fmt.Fprintf(cmd.Writer, "%s\t%s\n", formattedSize, path)
 	return err
 }
