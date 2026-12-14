@@ -2,6 +2,7 @@ package code
 
 import (
 	"math"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -9,53 +10,65 @@ import (
 )
 
 func TestGetPathSize_File(t *testing.T) {
-	size, err := GetPathSize(filepath.Join("testdata", "test.txt"), false, false)
+	path := filepath.Join("testdata", "test.txt")
+	line, err := GetPathSize(path, false, false, false)
 	require.NoError(t, err)
-	require.Equal(t, int64(6), size)
+	require.Equal(t, "6B\t"+path, line)
 }
 
 func TestGetPathSize_Directory(t *testing.T) {
-	size, err := GetPathSize(filepath.Join("testdata", "directory"), false, false)
+	path := filepath.Join("testdata", "directory")
+	line, err := GetPathSize(path, false, false, false)
 	require.NoError(t, err)
-	require.Equal(t, int64(6+7), size)
+	require.Equal(t, "13B\t"+path, line)
 }
 
 func TestGetPathSize_IncludeHidden(t *testing.T) {
 	path := filepath.Join("testdata", "directory")
-	size, err := GetPathSize(path, true, false)
+	line, err := GetPathSize(path, false, false, true)
 	require.NoError(t, err)
-	require.Equal(t, int64(6+7+7), size)
+	require.Equal(t, "20B\t"+path, line)
 }
 
 func TestGetPathSize_Recursive(t *testing.T) {
-	size, err := GetPathSize("testdata", false, true)
+	line, err := GetPathSize("testdata", true, false, false)
 	require.NoError(t, err)
-	require.Equal(t, int64(6+6+7+8), size)
+	require.Equal(t, "27B\ttestdata", line)
 
-	size, err = GetPathSize("testdata", true, true)
+	line, err = GetPathSize("testdata", true, false, true)
 	require.NoError(t, err)
-	require.Equal(t, int64(6+6+7+8+7+7), size)
+	require.Equal(t, "41B\ttestdata", line)
 }
 
 func TestGetPathSize_HiddenPath(t *testing.T) {
 	for _, name := range []string{".hidden.txt", ".hidden-directory"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join("testdata", "directory", name)
-			size, err := GetPathSize(path, false, false)
+			line, err := GetPathSize(path, false, false, false)
 			require.NoError(t, err)
-			require.Equal(t, int64(0), size)
+			require.Equal(t, "0B\t"+path, line)
 
-			size, err = GetPathSize(path, true, false)
+			line, err = GetPathSize(path, false, false, true)
 			require.NoError(t, err)
-			require.Equal(t, int64(7), size)
+			require.Equal(t, "7B\t"+path, line)
 		})
 	}
 }
 
 func TestGetPathSize_EmptyDirectory(t *testing.T) {
-	size, err := GetPathSize(t.TempDir(), false, false)
+	path := t.TempDir()
+	line, err := GetPathSize(path, false, false, false)
 	require.NoError(t, err)
-	require.Equal(t, int64(0), size)
+	require.Equal(t, "0B\t"+path, line)
+}
+
+func TestGetPathSize_Human(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "output.dat")
+	require.NoError(t, os.WriteFile(path, make([]byte, 1536), 0o600))
+
+	line, err := GetPathSize(path, false, true, false)
+	require.NoError(t, err)
+	require.Equal(t, "1.5KB\t"+path, line)
 }
 
 func TestFormatSize_Bytes(t *testing.T) {

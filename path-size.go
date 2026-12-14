@@ -7,8 +7,19 @@ import (
 	"strings"
 )
 
-// GetPathSize returns a file's size or the total size of files in a directory.
-func GetPathSize(path string, includeHidden, recursive bool) (int64, error) {
+const ROOT = "."
+
+// GetPathSize returns the formatted size and path separated by a tab.
+func GetPathSize(path string, recursive, human, includeHidden bool) (string, error) {
+	size, err := calculatePathSize(path, includeHidden, recursive)
+	if err != nil {
+		return "", err
+	}
+
+	return FormatSize(size, human) + "\t" + path, nil
+}
+
+func calculatePathSize(path string, includeHidden, recursive bool) (int64, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return 0, err
@@ -20,16 +31,15 @@ func GetPathSize(path string, includeHidden, recursive bool) (int64, error) {
 		return info.Size(), nil
 	}
 
-	const root = "."
 	var size int64
-	err = fs.WalkDir(os.DirFS(path), root, func(entryPath string, entry fs.DirEntry, err error) error {
+	err = fs.WalkDir(os.DirFS(path), ROOT, func(entryPath string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
 		skipHidden := !includeHidden && isHidden(entry.Name())
 		if entry.IsDir() {
-			if skipHidden || (!recursive && entryPath != root) {
+			if skipHidden || (!recursive && entryPath != ROOT) {
 				return fs.SkipDir
 			}
 			return nil

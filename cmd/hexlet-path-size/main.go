@@ -36,7 +36,7 @@ func main() {
 				DefaultText: "false",
 			},
 		},
-		Action: calculateAndPrintPathSize,
+		Action: getAndPrintPathSize,
 	}
 
 	err := cmd.Run(context.Background(), os.Args)
@@ -47,19 +47,17 @@ func main() {
 	}
 }
 
-func calculateAndPrintPathSize(_ context.Context, cmd *cli.Command) error {
+func getAndPrintPathSize(_ context.Context, cmd *cli.Command) error {
 	args := cmd.Args()
 	if args.Len() != 1 {
 		return errors.New("only one path is allowed")
 	}
 
-	path := args.First()
-	size, err := code.GetPathSize(path, cmd.Bool("all"), cmd.Bool("recursive"))
+	line, err := code.GetPathSize(args.First(), cmd.Bool("recursive"), cmd.Bool("human"), cmd.Bool("all"))
 	if err != nil {
 		return err
 	}
 
-	formattedSize := code.FormatSize(size, cmd.Bool("human"))
-	_, err = fmt.Fprintf(cmd.Writer, "%s\t%s\n", formattedSize, path)
+	_, err = fmt.Fprintln(cmd.Writer, line)
 	return err
 }
