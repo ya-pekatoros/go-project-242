@@ -53,11 +53,12 @@ func getAndPrintPathSize(_ context.Context, cmd *cli.Command) error {
 		return errors.New("only one path is allowed")
 	}
 
-	line, err := code.GetPathSize(args.First(), cmd.Bool("recursive"), cmd.Bool("human"), cmd.Bool("all"))
+	path := args.First()
+	size, err := code.GetPathSize(path, cmd.Bool("recursive"), cmd.Bool("human"), cmd.Bool("all"))
 	if err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprintln(cmd.Writer, line)
+	_, err = fmt.Fprintf(cmd.Writer, "%s\t%s\n", size, path)
 	return err
 }

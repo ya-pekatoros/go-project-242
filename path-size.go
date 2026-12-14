@@ -9,14 +9,14 @@ import (
 
 const ROOT = "."
 
-// GetPathSize returns the formatted size and path separated by a tab.
+// GetPathSize returns the formatted size of a file or directory.
 func GetPathSize(path string, recursive, human, includeHidden bool) (string, error) {
 	size, err := calculatePathSize(path, includeHidden, recursive)
 	if err != nil {
 		return "", err
 	}
 
-	return FormatSize(size, human) + "\t" + path, nil
+	return FormatSize(size, human), nil
 }
 
 func calculatePathSize(path string, includeHidden, recursive bool) (int64, error) {
